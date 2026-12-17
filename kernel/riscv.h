@@ -387,6 +387,8 @@ typedef uint64 *pagetable_t; // 512 PTEs
 #endif // __ASSEMBLER__
 
 #define PGSIZE  4096 // bytes per page
+
+// 固定的偏移量，因为内存块大小为4096字节，所以偏移量为 2^12 = 4096
 #define PGSHIFT 12   // bits of offset within a page
 
 #define PGROUNDUP(sz)  (((sz) + PGSIZE - 1) & ~(PGSIZE - 1))
@@ -405,6 +407,7 @@ typedef uint64 *pagetable_t; // 512 PTEs
 
 #define PTE_FLAGS(pte) ((pte) & 0x3FF)
 
+// 裁剪虚拟地址，每一级的有效位需要9位，最后一级的偏移量需要12位，所以总共是 9 + 9 + 9 + 12 = 39 位
 // extract the three 9-bit page table indices from a virtual address.
 #define PXMASK         0x1FF // 9 bits
 #define PXSHIFT(level) (PGSHIFT + (9 * (level)))
