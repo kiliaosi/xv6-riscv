@@ -11,13 +11,17 @@
 
 void freerange(void *pa_start, void *pa_end);
 
+// 特殊变量，由kernelld.ld定义，表示内核结束的地址(因为内核实际占用的内存空间在编写时是不知道的  
+// 所以这个变量在链接时由链接脚本定义),不能直接写死
 extern char end[]; // first address after kernel.
                    // defined by kernel.ld.
 
+// 实际的内存块指针链表
 struct run {
   struct run *next;
 };
 
+// 内存分配器的全局变量，包含一个自旋锁和一个空闲链表指针
 struct {
   struct spinlock lock;
   struct run *freelist;
@@ -26,6 +30,7 @@ struct {
 void
 kinit()
 {
+  // 初始化自旋锁
   initlock(&kmem.lock, "kmem");
   freerange(end, (void *)PHYSTOP);
 }

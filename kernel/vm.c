@@ -115,6 +115,36 @@ walk(pagetable_t pagetable, uint64 va, int alloc)
   return &pagetable[PX(0, va)];
 }
 
+// 给walk的实现现场拆一下细节  避免阅读的时候迷失在细节中
+
+pte_t *
+walk2(pagetable_t pagetable, uint64 va, int alloc)
+{
+  if (va >= MAXVA)
+    panic("walk");
+
+  for (int level = 2; level > 0; level--) {
+    // 1. 抠出当前层的下标（0~511），拿到父表里对应格子的地址 pte
+    int idx = PX(level, va);
+    pte_t *pte = &pagetable[idx];
+
+    if (*pte & PTE_V) {
+      // 2A. 有效灯亮着：从格子里抠出下级表地址，直接跳进下级表！
+      pagetable = (pagetable_t)PTE2PA(*pte);
+    } else {
+      // 2B. 有效灯灭着（空分支）：
+      if (!alloc) return 0;               // 不让现建 → 返回失败
+      pagetable = (pagetable_t)kalloc();  // 批一块 4KB 当「新下级表」，同时把游标切过去！
+      if (pagetable == 0) return 0;       // 内存耗光 → 返回失败
+      memset(pagetable, 0, PGSIZE);       // 新下级表全部清零
+      *pte = PA2PTE(pagetable) | PTE_V;   // 把新下级表登记回父表的 *pte 并点亮有效灯！
+    }
+  }
+
+  // 3. 跳完 2 圈，此刻 pagetable 正是最底层叶子表，交出对应叶子格子的地址！
+  return &pagetable[PX(0, va)];
+}
+
 // Look up a virtual address, return the physical address,
 // or 0 if not mapped.
 // Can only be used to look up user pages.

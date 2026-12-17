@@ -9,7 +9,7 @@
 #include "file.h"
 
 #define PIPESIZE 512
-
+// 原来管道的基础定义如此之简洁
 struct pipe {
   struct spinlock lock;
   char data[PIPESIZE];
